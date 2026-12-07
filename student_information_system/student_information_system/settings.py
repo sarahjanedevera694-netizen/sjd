@@ -11,16 +11,20 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 import json
 import os
-from django.core.management.utils import get_random_secret_key
 import sys
 from pathlib import Path
 
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+ON_RENDER = os.environ.get('RENDER', '').lower() == 'true'
 
 # Local credentials stay outside version control; environment variables take priority.
 _local_settings_path = BASE_DIR / '.local-settings.json'
-_local_settings = json.loads(_local_settings_path.read_text(encoding='utf-8')) if _local_settings_path.exists() else {}
+_local_settings = json.loads(_local_settings_path.read_text(encoding='utf-8')) if not ON_RENDER and _local_settings_path.exists() else {}
 TEACHER_APP_DIR = BASE_DIR.parent / 'teacher_information_system'
 if str(TEACHER_APP_DIR) not in sys.path:
     sys.path.insert(0, str(TEACHER_APP_DIR))
@@ -30,12 +34,26 @@ if str(TEACHER_APP_DIR) not in sys.path:
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or _local_settings.get('DJANGO_SECRET_KEY') or get_random_secret_key()
+DEBUG = os.environ.get('DJANGO_DEBUG', 'false' if ON_RENDER else 'true').lower() in ('1', 'true', 'yes')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or _local_settings.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY before starting the online application.')
+    SECRET_KEY = get_random_secret_key()
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+ALLOWED_HOSTS = [host.strip() for host in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1' if not ON_RENDER else '').split(',') if host.strip()]
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()]
+render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if render_hostname:
+    ALLOWED_HOSTS.append(render_hostname)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{render_hostname}')
 
-ALLOWED_HOSTS = []
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+if ON_RENDER:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = not DEBUG
+    SECURE_HSTS_SECONDS = 3600 if not DEBUG else 0
 
 
 # Application definition
@@ -56,6 +74,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -116,6 +135,17 @@ DATABASES['teachers'] = {
 
 DATABASE_ROUTERS = ['student_information_system.db_router.TeacherDatabaseRouter']
 
+# The online portal keeps both apps in one managed PostgreSQL database.
+# Local development retains the existing separate student and teacher databases.
+database_url = os.environ.get('DATABASE_URL')
+if database_url:
+    DATABASES = {
+        'default': dj_database_url.parse(database_url, conn_max_age=60, conn_health_checks=True),
+    }
+    DATABASE_ROUTERS = []
+elif ON_RENDER:
+    raise ImproperlyConfigured('Set DATABASE_URL to the online PostgreSQL connection URL.')
+
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -150,7 +180,12 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 
 # Email
@@ -158,7 +193,7 @@ STATIC_URL = 'static/'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend' if ON_RENDER else 'django.core.mail.backends.console.EmailBackend',
     },
 }
 
