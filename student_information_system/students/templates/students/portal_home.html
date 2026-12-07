@@ -1,0 +1,59 @@
+{% extends 'students/base.html' %}
+
+{% block body_class %}portal-home-page{% endblock %}
+{% block site_header %}{% endblock %}
+
+{% block content %}
+<div class="container mt-4 portal-home">
+    <section class="portal-intro">
+        <div>
+            <h1>Information Systems Portal</h1>
+            <p class="page-description">Choose which records you want to manage.</p>
+        </div>
+    </section>
+
+    <section class="portal-options" aria-label="Choose a management system">
+        <article class="portal-option" aria-label="Student records">
+            <a class="btn btn-primary portal-button" href="{% url 'student_list' %}">Open Students</a>
+        </article>
+        <article class="portal-option" aria-label="Teacher records">
+            <a class="btn btn-primary portal-button" href="{% url 'teacher_list' %}">Open Teacher</a>
+        </article>
+    </section>
+</div>
+<style>
+    .portal-home-page {
+        --ink: #142b50;
+        --muted: #52627a;
+        --charcoal: #0d1e39;
+        --canvas: #f3f6fb;
+    }
+    .portal-home-page main > .portal-home { max-width: 1000px; padding-top: clamp(1.5rem, 6vh, 4rem); }
+    .portal-intro { margin-bottom: 2rem; text-align: center; }
+    .portal-intro h1 { margin: 0; font-family: "Times New Roman", Times, serif; font-size: clamp(2.6rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.12; letter-spacing: -.025em; }
+    .portal-intro .page-description { margin-top: .65rem; font-size: 1rem; }
+    .portal-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-inline: auto; }
+    .portal-option { display: flex; min-height: 230px; flex-direction: column; align-items: center; justify-content: center; padding: clamp(1.4rem, 3vw, 2rem); border: 1px solid var(--ink); border-radius: .9rem; background: var(--ink); color: var(--paper); text-align: center; box-shadow: 0 12px 30px rgb(20 43 80 / 12%); }
+    .portal-button {
+        --bs-btn-bg: #15803d;
+        --bs-btn-border-color: #15803d;
+        --bs-btn-hover-bg: #166534;
+        --bs-btn-hover-border-color: #166534;
+        --bs-btn-active-bg: #14532d;
+        --bs-btn-active-border-color: #14532d;
+        --bs-btn-focus-shadow-rgb: 134, 239, 172;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bs-btn-bg);
+        border-color: var(--bs-btn-border-color);
+        color: #fff;
+        padding: .75rem 1.1rem;
+    }
+    .portal-button:hover, .portal-button:focus-visible { background: var(--bs-btn-hover-bg); border-color: var(--bs-btn-hover-border-color); color: #fff; }
+    @media (max-width: 650px) {
+        .portal-options { max-width: 460px; grid-template-columns: 1fr; }
+        .portal-option { min-height: 210px; }
+    }
+</style>
+{% endblock %}

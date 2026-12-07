@@ -1,0 +1,35 @@
+# Virtual environments and Python cache
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+.local-settings.json
+local_settings.py
+*.pem
+*.key
+.aws/
+
+# Local databases, record exports, and runtime files
+*.sqlite3
+*.sqlite3-*
+backups/
+*.log
+media/
+staticfiles/
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.agents/
+.codex/
